@@ -1,8 +1,12 @@
 """Exact 0/1 knapsack solver for make.fun's "0/1 Knapsack Blitz" bounty.
 
-Reads one batch from /input/<id>.in (the only file in /input) and writes one
-answer line per case to /output/<id>.out.  Falls back to stdin/stdout when
-/input is absent (local runs only; the grader always provides /input).
+Reads one batch from the case input file and writes one answer line per
+case to the output file. The harness mounts the input dir at /input and the
+output dir at /output in containers, and passes the same mounts as
+MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR on every driver (including the
+process driver, where no /input mount exists) -- the env vars are read
+first, with /input and /output as the fallback. Falls back to stdin/stdout
+when no input dir exists (local runs only; the grader always provides one).
 
 Method per case (after dropping items heavier than W and zero-value items):
   * nothing usable, or W == 0            -> 0
@@ -122,8 +126,12 @@ def solve_case(items, W):
 
 
 def main():
-    in_dir = "/input"
-    out_dir = "/output"
+    # The harness mounts the case input and the output dir at /input and
+    # /output in containers, and passes the same mounts as environment
+    # variables on every driver (MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR):
+    # the env vars are the mount on every driver, so read them first.
+    in_dir = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     data = None
     out_path = None
     try:
